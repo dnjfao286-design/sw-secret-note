@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0B1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="승우의 비밀노트">
+  <meta name="description" content="승우의 비밀노트 · 나만 보는 비밀 메모와 내 앱 허브">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="승우의 비밀노트">
+  <meta property="og:description" content="나만 보는 비밀 메모 · 내 앱 허브">
+  <meta property="og:image" content="https://dnjfao286-design.github.io/sw-secret-note/icon-512.png">
+  <meta property="og:url" content="https://dnjfao286-design.github.io/sw-secret-note/">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <title>승우의 비밀노트</title>
+  <style>
+    :root {
+      --bg: #0B1120;
+      --bg2: #0E1628;
+      --card: #131C31;
+      --card2: #1A2540;
+      --line: #24314F;
+      --gold: #E5B85B;
+      --gold-2: #F3D08A;
+      --gold-dim: rgba(229,184,91,0.14);
+      --ink: #E8EDF7;
+      --muted: #8B9BB4;
+      --red: #F87171;
+      --green: #34D399;
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; }
+    body {
+      background: radial-gradient(1200px 600px at 50% -10%, #17233E 0%, #0B1120 55%, #080D19 100%);
+      color: var(--ink);
+      font-family: 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    /* ── 잠금 화면 ── */
+    .lock-screen {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 28px 20px;
+    }
+    .lock-card {
+      width: 100%; max-width: 380px;
+      background: linear-gradient(180deg, #16213A 0%, #111A2E 100%);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 30px 22px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    .lock-avatar {
+      width: 96px; height: 96px; border-radius: 50%;
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 0 6px rgba(229,184,91,0.12), 0 12px 30px rgba(0,0,0,0.5);
+      object-fit: cover;
+      margin-bottom: 14px;
+    }
+    .lock-title { font-size: 24px; font-weight: 900; letter-spacing: -0.5px; color: var(--gold-2); }
+    .lock-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .pin-wrap { margin-top: 20px; }
+    #pinInput {
+      width: 100%; height: 54px; border-radius: 16px;
+      border: 1px solid var(--line); background: #0C1425;
+      color: var(--gold-2); font-size: 24px; font-weight: 800;
+      letter-spacing: 10px; text-align: center; outline: none;
+    }
+    #pinInput:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(229,184,91,0.18); }
+    #pinInput::placeholder { letter-spacing: 2px; font-size: 16px; font-weight: 500; color: #55627B; }
+    .check-row { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 12px; cursor: pointer; user-select: none; }
+    .check-row input { width: 16px; height: 16px; accent-color: var(--gold); }
+    .lock-error { margin-top: 10px; font-size: 13px; color: var(--red); font-weight: 700; }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+    .keypad button {
+      height: 52px; border-radius: 14px; border: 1px solid var(--line);
+      background: #17223B; color: var(--ink); font-size: 20px; font-weight: 800;
+    }
+    .keypad button:active { transform: scale(0.96); background: #1E2C4B; }
+    .keypad .key-ok { background: linear-gradient(180deg, #E9C16B, #D4A548); color: #23190A; border-color: #E5B85B; font-size: 15px; }
+    .keypad .key-del { font-size: 16px; color: var(--muted); }
+    .lock-foot { margin-top: 14px; font-size: 11px; color: #5B6A86; }
+
+    /* ── 앱 화면 ── */
+    .app { max-width: 520px; margin: 0 auto; padding: 0 14px 110px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 4px 10px;
+      background: linear-gradient(180deg, rgba(11,17,32,0.98) 70%, rgba(11,17,32,0));
+      backdrop-filter: blur(8px);
+    }
+    .topbar .avatar { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--gold); object-fit: cover; }
+    .topbar h1 { font-size: 17px; font-weight: 900; letter-spacing: -0.4px; flex: 1; color: var(--gold-2); }
+    .top-btn {
+      border: 1px solid var(--line); background: var(--card);
+      color: var(--ink); font-size: 12px; font-weight: 700;
+      padding: 8px 10px; border-radius: 12px;
+    }
+    .top-btn:active { transform: scale(0.96); }
+
+    .sec-head { display: flex; align-items: center; justify-content: space-between; margin: 14px 4px 8px; }
+    .sec-head h2 { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: 0.4px; }
+    .sec-head .sub { font-size: 11px; color: #5F6E8A; }
+
+    /* 내 앱 허브 */
+    .hub { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .hub-card {
+      display: flex; flex-direction: column; gap: 4px;
+      background: linear-gradient(160deg, #1A2540, #131C31);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 13px 12px;
+      text-decoration: none; color: var(--ink);
+      position: relative; overflow: hidden;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .hub-card:active { transform: scale(0.97); border-color: var(--gold); }
+    .hub-main { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; position: relative; z-index: 1; }
+    .hub-card .emo { font-size: 22px; line-height: 1; }
+    .hub-card .hub-name { font-size: 13.5px; font-weight: 800; letter-spacing: -0.2px; }
+    .hub-card .hub-sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hub-card .hub-sheet { position: relative; z-index: 1; font-size: 10.5px; color: var(--gold); text-decoration: underline; text-underline-offset: 2px; align-self: flex-start; margin-top: 2px; }
+    .hub-card::after { content: ''; position: absolute; right: -22px; top: -22px; width: 60px; height: 60px; border-radius: 50%; background: var(--gold-dim); }
+
+    /* 검색·칩 */
+    .search-row { position: relative; margin: 4px 0 10px; }
+    .search-row input {
+      width: 100%; height: 44px; border-radius: 14px;
+      border: 1px solid var(--line); background: #0E1729;
+      padding: 0 14px 0 38px; font-size: 14px; outline: none;
+    }
+    .search-row input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(229,184,91,0.14); }
+    .search-row .ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 15px; opacity: 0.7; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto; border: 1px solid var(--line); background: var(--card);
+      color: var(--muted); font-size: 12.5px; font-weight: 700;
+      padding: 7px 12px; border-radius: 999px;
+    }
+    .chip.active { background: var(--gold); border-color: var(--gold); color: #23190A; }
+    .chip .cnt { opacity: 0.7; font-weight: 700; margin-left: 2px; }
+    .eye-all { margin-left: auto; }
+
+    /* 노트 카드 */
+    .note {
+      background: linear-gradient(180deg, #16213A 0%, #121B30 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 14px 10px;
+      margin-bottom: 10px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.22);
+    }
+    .note.pinned { border-color: rgba(229,184,91,0.55); box-shadow: 0 8px 26px rgba(229,184,91,0.10); }
+    .note-top { display: flex; align-items: center; gap: 8px; }
+    .tag {
+      flex: 0 0 auto; font-size: 10.5px; font-weight: 800;
+      padding: 3px 8px; border-radius: 999px;
+      background: var(--gold-dim); color: var(--gold-2); border: 1px solid rgba(229,184,91,0.28);
+    }
+    .tag.c-개인 { background: rgba(52,211,153,0.12); color: #7EE7BE; border-color: rgba(52,211,153,0.3); }
+    .tag.c-링크 { background: rgba(96,165,250,0.14); color: #93C5FD; border-color: rgba(96,165,250,0.3); }
+    .tag.c-아이디어 { background: rgba(192,132,252,0.14); color: #D8B4FE; border-color: rgba(192,132,252,0.3); }
+    .note-title { flex: 1; font-size: 15.5px; font-weight: 800; letter-spacing: -0.2px; word-break: break-word; }
+    .star-btn { border: none; background: transparent; font-size: 20px; line-height: 1; padding: 2px 4px; }
+    .note-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .link-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #0E1729; border: 1px solid var(--line); border-radius: 10px;
+      padding: 5px 9px; font-size: 11.5px; color: #A9BCE0; text-decoration: none;
+      max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .link-chip:active { border-color: var(--gold); }
+    .note-body {
+      margin-top: 9px; font-size: 13.5px; line-height: 1.55; color: #CFD9EC;
+      white-space: pre-wrap; word-break: break-word;
+      background: #0C1425; border: 1px solid #1E2B47; border-radius: 12px;
+      padding: 9px 11px; max-height: 200px; overflow-y: auto;
+    }
+    .note-body.masked { color: #4D5B76; letter-spacing: 2px; user-select: none; }
+    .note-body.empty { color: #4D5B76; font-style: italic; letter-spacing: 0; }
+    .note-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .act-btn {
+      flex: 1; height: 38px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--card2); color: var(--ink); font-size: 12.5px; font-weight: 800;
+    }
+    .act-btn:active { transform: scale(0.97); }
+    .act-btn.copy { background: linear-gradient(180deg, #E9C16B, #D4A548); border-color: #E5B85B; color: #23190A; }
+    .act-btn.ghost { flex: 0 0 auto; padding: 0 12px; color: var(--muted); }
+    .empty-state { text-align: center; padding: 36px 10px; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+    .empty-state .big { font-size: 30px; display: block; margin-bottom: 6px; }
+    .loading { text-align: center; padding: 30px; color: var(--muted); font-size: 13px; }
+
+    /* FAB */
+    .fab {
+      position: fixed; right: 18px; bottom: 22px; z-index: 40;
+      width: 58px; height: 58px; border-radius: 50%;
+      border: none;
+      background: linear-gradient(180deg, #F0C97A, #D4A548);
+      color: #23190A; font-size: 30px; font-weight: 900; line-height: 1;
+      box-shadow: 0 12px 30px rgba(229,184,91,0.35), 0 4px 10px rgba(0,0,0,0.4);
+    }
+    .fab:active { transform: scale(0.94); }
+
+    /* 모달 (바텀시트) */
+    .sheet-back { position: fixed; inset: 0; z-index: 50; background: rgba(3,6,14,0.72); display: flex; align-items: flex-end; justify-content: center; }
+    .sheet {
+      width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
+      background: #101A2E; border: 1px solid var(--line); border-bottom: none;
+      border-radius: 24px 24px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom));
+    }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .sheet-head h3 { font-size: 17px; font-weight: 900; color: var(--gold-2); }
+    .sheet-close { border: none; background: transparent; color: var(--muted); font-size: 20px; padding: 4px 8px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .field input[type=text], .field input[type=url], .field textarea {
+      width: 100%; border: 1px solid var(--line); border-radius: 12px;
+      background: #0C1425; padding: 11px 12px; font-size: 14px; outline: none;
+    }
+    .field textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+    .field input:focus, .field textarea:focus { border-color: var(--gold); }
+    .cat-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cat-pick { border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 12.5px; font-weight: 700; padding: 8px 14px; border-radius: 999px; }
+    .cat-pick.on { background: var(--gold); color: #23190A; border-color: var(--gold); }
+    .sheet-btns { display: flex; gap: 8px; margin-top: 6px; }
+    .btn-primary { flex: 1; height: 48px; border-radius: 14px; border: none; background: linear-gradient(180deg, #EFC97B, #D4A548); color: #23190A; font-size: 15px; font-weight: 900; }
+    .btn-danger { height: 48px; border-radius: 14px; border: 1px solid rgba(248,113,113,0.45); background: rgba(248,113,113,0.12); color: var(--red); font-size: 14px; font-weight: 800; padding: 0 16px; }
+    .btn-cancel { height: 48px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 14px; font-weight: 700; padding: 0 16px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(20px);
+      background: #1F2B45; color: var(--ink); border: 1px solid var(--gold);
+      font-size: 13px; font-weight: 700; padding: 10px 16px; border-radius: 999px;
+      opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 90;
+      max-width: 88vw; text-align: center; box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- ══ 잠금 화면 (데이터는 잠금 해제 전 절대 렌더링하지 않음) ══ -->
+  <section id="lockScreen" class="lock-screen">
+    <div class="lock-card">
+      <img class="lock-avatar" src="./icon-192.png" alt="승우의 비밀노트 아이콘">
+      <div class="lock-title">승우의 비밀노트</div>
+      <div class="lock-sub">나만 보는 비밀 메모 · 내 앱 허브</div>
+      <form id="lockForm" class="pin-wrap" autocomplete="off">
+        <input id="pinInput" type="password" inputmode="numeric" maxlength="12" placeholder="비밀번호 입력" autocomplete="current-password" aria-label="비밀번호">
+        <label class="check-row"><input id="savePin" type="checkbox"><span>비밀번호 저장</span></label>
+        <div id="lockError" class="lock-error" role="alert" hidden></div>
+        <div class="keypad" id="keypad">
+          <button type="button" data-key="1">1</button>
+          <button type="button" data-key="2">2</button>
+          <button type="button" data-key="3">3</button>
+          <button type="button" data-key="4">4</button>
+          <button type="button" data-key="5">5</button>
+          <button type="button" data-key="6">6</button>
+          <button type="button" data-key="7">7</button>
+          <button type="button" data-key="8">8</button>
+          <button type="button" data-key="9">9</button>
+          <button type="button" data-key="del" class="key-del">← 지우기</button>
+          <button type="button" data-key="0">0</button>
+          <button type="submit" class="key-ok" data-key="ok" form="lockForm">잠금 해제</button>
+        </div>
+      </form>
+      <div class="lock-foot">🔒 잠금 해제 전에는 내용을 불러오지 않아요</div>
+    </div>
+  </section>
+
+  <!-- ══ 앱 화면 ══ -->
+  <div id="appScreen" class="app" hidden>
+    <header class="topbar">
+      <img class="avatar" src="./icon-192.png" alt="아이콘">
+      <h1 id="appTitle">승우의 비밀노트</h1>
+      <button type="button" id="installBtn" class="top-btn" hidden>📲 설치</button>
+      <button type="button" id="lockBtn" class="top-btn">🔒 잠금</button>
+    </header>
+
+    <div class="sec-head">
+      <h2>🗂 내 앱 바로가기</h2>
+      <span class="sub" id="hubSub"></span>
+    </div>
+    <div class="hub" id="hubGrid"></div>
+
+    <div class="sec-head">
+      <h2>📝 비밀노트</h2>
+      <span class="sub" id="noteSub"></span>
+    </div>
+    <div class="search-row">
+      <span class="ico">🔍</span>
+      <input id="searchInput" type="search" placeholder="제목·내용·링크 검색" autocomplete="off">
+    </div>
+    <div class="chips" id="chips"></div>
+
+    <div id="notesList"></div>
+  </div>
+
+  <button type="button" id="fab" class="fab" hidden aria-label="메모 추가">+</button>
+
+  <!-- ══ 추가/수정 모달 ══ -->
+  <div id="sheetBack" class="sheet-back" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="비밀노트 편집">
+      <div class="sheet-head">
+        <h3 id="sheetTitle">새 메모</h3>
+        <button type="button" class="sheet-close" id="sheetClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="field">
+        <label>제목 (사이트·앱 이름)</label>
+        <input id="fTitle" type="text" placeholder="예) 쿠팡 벤더포털" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>카테고리</label>
+        <div class="cat-row" id="catRow"></div>
+      </div>
+      <div class="field">
+        <label>접속 링크 (URL)</label>
+        <input id="fLink" type="url" placeholder="https://..." autocomplete="off" inputmode="url">
+      </div>
+      <div class="field">
+        <label>구글시트 링크 (선택)</label>
+        <input id="fLink2" type="url" placeholder="https://docs.google.com/spreadsheets/..." autocomplete="off" inputmode="url">
+      </div>
+      <div class="field">
+        <label>내용 (아이디·비밀번호·메모 등)</label>
+        <textarea id="fNote" placeholder="여기에 저장할 내용을 적어 주세요"></textarea>
+      </div>
+      <div class="field">
+        <label class="check-row" style="justify-content:flex-start;margin-top:0;">
+          <input id="fPinned" type="checkbox"><span>⭐ 상단에 고정</span>
+        </label>
+      </div>
+      <div class="sheet-btns">
+        <button type="button" id="sheetDelete" class="btn-danger" hidden>🗑 삭제</button>
+        <button type="button" id="sheetCancel" class="btn-cancel">취소</button>
+        <button type="button" id="sheetSave" class="btn-primary">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    var API_URL = 'https://script.google.com/macros/s/AKfycbzCaH6aoVfSYHkeXy_x-czI-MwAv6y7WgyFfuMMKK5BJpZZxjDodLPrz67CDO-3cEhMBw/exec';
+    var SAVED_PIN_KEY = 'swSecretNoteSavedPin';
+
+    /* 내 앱 바로가기 — 공개 주소만 (비밀 내용·비번 없음) */
+    var CORE_APPS = [
+      { emoji: '🛵', name: '팀어택 정산 기사용', url: 'https://dnjfao286-design.github.io/team-attack-rider/', sub: '기사 정산 웹앱' },
+      { emoji: '🧳', name: '승우랑 떠나는 여행', url: 'https://dnjfao286-design.github.io/travel-with-sw/', sub: '여행경비 자동정산' },
+      { emoji: '💰', name: '승우의 가계부', url: 'https://dnjfao286-design.github.io/sw-moneybook/', sub: '수입·지출 가계부' },
+      { emoji: '📈', name: '리스오토바이 수익률', url: 'https://script.google.com/macros/s/AKfycbzm8Rbyqrufue4ANP4rkqpb3hbz9gL36XfJOegXSlRKT537K0rov-QyiwDlzs07NkX72g/exec', sub: '리스 수익률 관리 시스템', sheet: 'https://docs.google.com/spreadsheets/d/1n9jEa8XYVYRQfgp8RNKNvNRwjbFEUP32TOMfpiBorm0/edit' },
+      { emoji: '📊', name: '주식&투자', url: 'https://script.google.com/macros/s/AKfycbzB8XnGhE5Wz3udLWA0Ku_RBnMxzblzu16yXD57WZ3KsGYw1iaTM6ShzCYOhSXb74H9/exec', sub: '자산 관리 포트폴리오', sheet: 'https://docs.google.com/spreadsheets/d/1E8hQf1OUhl4cZ1vVQgkMx0Dn-t359I-gD-JXLw1jNBY/edit' },
+      { emoji: '📋', name: '지사 대여금 관리', url: 'https://script.google.com/macros/s/AKfycbxydWHoO224k1DFZOWzs6cYzocTJY3vpMJNfsbaUynFxKMQj40wrA-Z3nZub8ktUeZ-/exec', sub: '대여금&리스차량관리', sheet: 'https://docs.google.com/spreadsheets/d/1_sdZFMv3YhnriCxZc0pk03V78KSgqEaYL-NsErLG638/edit' }
+    ];
+    var HUB_SKIP_PATTERNS = [
+      'AKfycbx068599gt0', /* 여행경비 자동정산 (여행 앱과 중복) */
+      'AKfycbzm8Rbyqruf', /* 리스오토바이수익률 (고정 카드와 중복) */
+      'AKfycbzB8XnGhE5W', /* 주식&투자 (고정 카드와 중복) */
+      'AKfycbxydWHoO224'  /* 지사 대여금 관리 (고정 카드와 중복) */
+    ];
+
+    var state = null;
+    var pin = '';
+    var activeCat = '전체';
+    var searchQ = '';
+    var revealed = {};
+    var showAll = false;
+    var editingId = null;
+    var pickCat = '업무';
+    var deferredPrompt = null;
+    var lastBackAt = 0;
+    var toastTimer = null;
+    var busy = false;
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s === undefined || s === null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function toast(msg, ms) {
+      var t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 2400);
+    }
+    function getSavedPin() { try { return localStorage.getItem(SAVED_PIN_KEY) || ''; } catch (e) { return ''; } }
+    function setSavedPin(v) { try { if (v) localStorage.setItem(SAVED_PIN_KEY, v); else localStorage.removeItem(SAVED_PIN_KEY); } catch (e) {} }
+
+    function api(payload) {
+      return fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow'
+      }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      }).then(function (text) {
+        try { return JSON.parse(text); }
+        catch (e) { throw new Error('응답을 해석할 수 없어요'); }
+      });
+    }
+
+    function safeUrl(u) {
+      var s = String(u || '').trim();
+      if (!s) return '';
+      if (/^https?:\/\//i.test(s)) return s;
+      if (/^www\./i.test(s)) return 'https://' + s;
+      return '';
+    }
+    function hostOf(u) {
+      try { var h = new URL(u).hostname.replace(/^www\./, ''); return h; } catch (e) { return '링크'; }
+    }
+
+    /* ── 잠금 화면 ── */
+    function showLockError(msg) {
+      var e = $('lockError');
+      e.textContent = msg;
+      e.hidden = false;
+    }
+    function hideLockError() { $('lockError').hidden = true; }
+
+    function showLock() {
+      state = null; revealed = {}; showAll = false;
+      $('appScreen').hidden = true;
+      $('fab').hidden = true;
+      $('lockScreen').hidden = false;
+      $('pinInput').value = '';
+      $('notesList').innerHTML = '';
+      $('hubGrid').innerHTML = '';
+    }
+
+    function tryUnlock(p) {
+      var pinTry = String(p || '').trim();
+      if (!pinTry) { showLockError('비밀번호를 입력해 주세요.'); return; }
+      if (busy) return;
+      busy = true;
+      hideLockError();
+      $('lockError').hidden = true;
+      api({ action: 'getState', pin: pinTry }).then(function (res) {
+        busy = false;
+        if (res && res.ok && res.state) {
+          pin = pinTry;
+          if ($('savePin').checked) setSavedPin(pinTry); else setSavedPin('');
+          enterApp(res.state);
+        } else {
+          showLockError(res && res.reason === 'WRONG_PIN' ? '비밀번호가 일치하지 않아요.' : ('불러오지 못했어요: ' + ((res && res.message) || '다시 시도해 주세요')));
+        }
+      }).catch(function (err) {
+        busy = false;
+        showLockError('연결에 실패했어요. 잠시 후 다시 시도해 주세요.');
+      });
+    }
+
+    function enterApp(st) {
+      state = st;
+      $('lockScreen').hidden = true;
+      $('appScreen').hidden = false;
+      $('fab').hidden = false;
+      $('appTitle').textContent = st.appName || '승우의 비밀노트';
+      $('searchInput').value = '';
+      searchQ = '';
+      activeCat = '전체';
+      renderAll();
+    }
+
+    /* ── 허브 ── */
+    function buildHub() {
+      var items = CORE_APPS.slice();
+      var seen = {};
+      CORE_APPS.forEach(function (a) { seen[a.url] = true; });
+      (state.notes || []).forEach(function (n) {
+        var link = safeUrl(n.link);
+        if (!link) return;
+        if (link.indexOf('script.google.com/macros') < 0) return;
+        var skip = false;
+        HUB_SKIP_PATTERNS.forEach(function (p) { if (link.indexOf(p) >= 0) skip = true; });
+        if (skip || seen[link]) return;
+        seen[link] = true;
+        items.push({ emoji: '⚙️', name: n.title || '내 앱', url: link, sub: hostOf(link), sheet: safeUrl(n.link2) });
+      });
+      return items;
+    }
+
+    function renderHub() {
+      var items = buildHub();
+      var html = '';
+      items.forEach(function (a) {
+        html += '<div class="hub-card">' +
+          '<a class="hub-main" href="' + esc(a.url) + '" target="_blank" rel="noopener">' +
+            '<span class="emo">' + esc(a.emoji) + '</span>' +
+            '<span class="hub-name">' + esc(a.name) + '</span>' +
+            '<span class="hub-sub">' + esc(a.sub || '') + '</span>' +
+          '</a>' +
+          (a.sheet ? '<a class="hub-sheet" href="' + esc(a.sheet) + '" target="_blank" rel="noopener">📗 시트 열기</a>' : '') +
+        '</div>';
+      });
+      $('hubGrid').innerHTML = html;
+      $('hubSub').textContent = items.length + '개';
+    }
+
+    /* ── 칩 ── */
+    function noteCat(n) { return n.cat || '기타'; }
+    function catList() {
+      var base = ['전체', '업무', '개인', '링크', '아이디어'];
+      (state.tags || []).forEach(function (t) { if (base.indexOf(t) < 0) base.push(t); });
+      return base;
+    }
+    function matchCat(n, cat) {
+      if (cat === '전체') return true;
+      if (cat === '링크') return noteCat(n) === '링크' || !!(safeUrl(n.link) || safeUrl(n.link2));
+      return noteCat(n) === cat;
+    }
+    function sortedNotes() {
+      var arr = (state.notes || []).slice();
+      arr.sort(function (a, b) {
+        if (!!b.pinned !== !!a.pinned) return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+        return (a.order || 0) - (b.order || 0);
+      });
+      return arr;
+    }
+    function renderChips() {
+      var html = '';
+      catList().forEach(function (c) {
+        var cnt = 0;
+        (state.notes || []).forEach(function (n) { if (matchCat(n, c)) cnt++; });
+        html += '<button type="button" class="chip' + (c === activeCat ? ' active' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '<span class="cnt">' + cnt + '</span></button>';
+      });
+      html += '<button type="button" class="chip eye-all' + (showAll ? ' active' : '') + '" id="eyeAllBtn">' + (showAll ? '🙈 전체 숨김' : '👁 전체 보기') + '</button>';
+      $('chips').innerHTML = html;
+    }
+
+    /* ── 노트 목록 ── */
+    function filteredNotes() {
+      var q = searchQ.trim().toLowerCase();
+      return sortedNotes().filter(function (n) {
+        if (!matchCat(n, activeCat)) return false;
+        if (!q) return true;
+        var blob = [n.title, n.note, n.link, n.link2, n.cat].join(' ').toLowerCase();
+        return blob.indexOf(q) >= 0;
+      });
+    }
+
+    function renderNotes() {
+      var list = filteredNotes();
+      $('noteSub').textContent = '(총 ' + (state.count || 0) + '개)';
+      if (!list.length) {
+        $('notesList').innerHTML = '<div class="empty-state"><span class="big">🗒️</span>' +
+          ((state.notes || []).length ? '조건에 맞는 메모가 없어요.' : '아직 저장된 메모가 없어요.<br>+ 버튼으로 첫 메모를 추가해 보세요.') + '</div>';
+        return;
+      }
+      var html = '';
+      list.forEach(function (n) {
+        var link = safeUrl(n.link);
+        var link2 = safeUrl(n.link2);
+        var isRevealed = showAll || revealed[n.id];
+        var content = String(n.note || '');
+        var hasContent = content.trim().length > 0;
+        html += '<article class="note' + (n.pinned ? ' pinned' : '') + '" data-id="' + esc(n.id) + '">' +
+          '<div class="note-top">' +
+            '<span class="tag c-' + esc(noteCat(n)) + '">' + esc(noteCat(n)) + '</span>' +
+            '<h3 class="note-title">' + esc(n.title || '(제목 없음)') + '</h3>' +
+            '<button type="button" class="star-btn" data-act="pin" aria-label="상단 고정">' + (n.pinned ? '⭐' : '☆') + '</button>' +
+          '</div>';
+        if (link || link2) {
+          html += '<div class="note-links">';
+          if (link) html += '<a class="link-chip" href="' + esc(link) + '" target="_blank" rel="noopener">🔗 ' + esc(hostOf(link)) + ' ↗</a>';
+          if (link2) html += '<a class="link-chip" href="' + esc(link2) + '" target="_blank" rel="noopener">📗 시트 열기 ↗</a>';
+          html += '</div>';
+        }
+        if (hasContent) {
+          if (isRevealed) html += '<div class="note-body">' + esc(content) + '</div>';
+          else html += '<div class="note-body masked">••••••••••••••••••••••••</div>';
+        } else {
+          html += '<div class="note-body empty">내용 없음</div>';
+        }
+        html += '<div class="note-actions">' +
+            '<button type="button" class="act-btn copy" data-act="copy">📋 복사</button>' +
+            (hasContent ? '<button type="button" class="act-btn" data-act="reveal">' + (isRevealed ? '🙈 숨기기' : '👁 보기') + '</button>' : '') +
+            '<button type="button" class="act-btn ghost" data-act="edit">✏️ 수정</button>' +
+          '</div>' +
+        '</article>';
+      });
+      $('notesList').innerHTML = html;
+    }
+
+    function renderAll() {
+      renderHub();
+      renderChips();
+      renderNotes();
+    }
+
+    /* ── 복사 ── */
+    function copyText(text) {
+      text = String(text || '');
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast('복사했어요 ✓'); }).catch(function () { fallbackCopy(text); });
+      } else fallbackCopy(text);
+    }
+    function fallbackCopy(text) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast('복사했어요 ✓');
+      } catch (e) { toast('복사에 실패했어요'); }
+    }
+
+    /* ── 모달 ── */
+    function openSheet(note) {
+      editingId = note ? note.id : null;
+      pickCat = note ? noteCat(note) : (['업무', '개인', '링크', '아이디어'].indexOf(activeCat) >= 0 ? activeCat : '업무');
+      $('sheetTitle').textContent = note ? '메모 수정' : '새 메모';
+      $('fTitle').value = note ? (note.title || '') : '';
+      $('fLink').value = note ? (note.link || '') : '';
+      $('fLink2').value = note ? (note.link2 || '') : '';
+      $('fNote').value = note ? (note.note || '') : '';
+      $('fPinned').checked = note ? !!note.pinned : false;
+      $('sheetDelete').hidden = !note;
+      renderCatPicker();
+      $('sheetBack').hidden = false;
+      document.body.style.overflow = 'hidden';
+      setTimeout(function () { try { $('fTitle').focus(); } catch (e) {} }, 60);
+    }
+    function closeSheet() {
+      $('sheetBack').hidden = true;
+      editingId = null;
+      document.body.style.overflow = '';
+    }
+    function renderCatPicker() {
+      var cats = ['업무', '개인', '링크', '아이디어'];
+      if (cats.indexOf(pickCat) < 0 && pickCat) cats.push(pickCat);
+      var html = '';
+      cats.forEach(function (c) {
+        html += '<button type="button" class="cat-pick' + (c === pickCat ? ' on' : '') + '" data-pick="' + esc(c) + '">' + esc(c) + '</button>';
+      });
+      $('catRow').innerHTML = html;
+    }
+
+    function saveSheet() {
+      if (busy) return;
+      var title = $('fTitle').value.trim();
+      var note = $('fNote').value;
+      if (!title && !note.trim()) { toast('제목이나 내용을 적어 주세요'); return; }
+      var payload = {
+        action: editingId ? 'updateNote' : 'addNote',
+        pin: pin,
+        cat: pickCat,
+        title: title,
+        link: $('fLink').value.trim(),
+        link2: $('fLink2').value.trim(),
+        note: note,
+        pinned: $('fPinned').checked
+      };
+      if (editingId) payload.id = editingId;
+      busy = true;
+      $('sheetSave').disabled = true;
+      api(payload).then(function (res) {
+        busy = false; $('sheetSave').disabled = false;
+        if (res && res.ok) {
+          state = res.state;
+          if (res.state && !res.state.appName) { /* noop */ }
+          closeSheet();
+          renderAll();
+          toast(editingId ? '수정했어요 ✓' : '추가했어요 ✓');
+        } else if (res && res.reason === 'WRONG_PIN') {
+          closeSheet(); showLock(); showLockError('비밀번호가 만료됐어요. 다시 입력해 주세요.');
+        } else {
+          toast('저장 실패: ' + ((res && res.message) || '다시 시도해 주세요'));
+        }
+      }).catch(function () {
+        busy = false; $('sheetSave').disabled = false;
+        toast('저장에 실패했어요. 다시 시도해 주세요.');
+      });
+    }
+
+    function deleteNote() {
+      if (!editingId || busy) return;
+      if (!window.confirm('이 메모를 삭제할까요?\n삭제하면 되돌릴 수 없어요.')) return;
+      busy = true;
+      api({ action: 'deleteNote', pin: pin, id: editingId }).then(function (res) {
+        busy = false;
+        if (res && res.ok) {
+          state = res.state;
+          closeSheet();
+          renderAll();
+          toast('삭제했어요');
+        } else {
+          toast('삭제 실패: ' + ((res && res.message) || '다시 시도해 주세요'));
+        }
+      }).catch(function () { busy = false; toast('삭제에 실패했어요'); });
+    }
+
+    function togglePin(id) {
+      if (busy) return;
+      busy = true;
+      api({ action: 'togglePin', pin: pin, id: id }).then(function (res) {
+        busy = false;
+        if (res && res.ok) {
+          state = res.state;
+          renderAll();
+          toast(res.pinned ? '⭐ 상단에 고정했어요' : '고정을 풀었어요');
+        } else {
+          toast('변경에 실패했어요');
+        }
+      }).catch(function () { busy = false; toast('변경에 실패했어요'); });
+    }
+
+    /* ── 이벤트 연결 ── */
+    $('lockForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      tryUnlock($('pinInput').value);
+    });
+    $('pinInput').addEventListener('input', function () { if (!$('lockError').hidden) hideLockError(); });
+    $('keypad').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button');
+      if (!btn) return;
+      var k = btn.getAttribute('data-key');
+      if (k === 'ok') return; /* form submit */
+      if (k === 'del') { $('pinInput').value = $('pinInput').value.slice(0, -1); return; }
+      $('pinInput').value = ($('pinInput').value + k).slice(0, 12);
+      hideLockError();
+    });
+
+    $('lockBtn').addEventListener('click', function () { showLock(); });
+
+    $('chips').addEventListener('click', function (ev) {
+      var eye = ev.target.closest('#eyeAllBtn');
+      if (eye) { showAll = !showAll; renderChips(); renderNotes(); return; }
+      var chip = ev.target.closest('.chip');
+      if (!chip) return;
+      activeCat = chip.getAttribute('data-cat') || '전체';
+      renderChips();
+      renderNotes();
+    });
+    $('searchInput').addEventListener('input', function () {
+      searchQ = this.value || '';
+      renderNotes();
+    });
+    $('notesList').addEventListener('click', function (ev) {
+      var card = ev.target.closest('.note');
+      if (!card) return;
+      var id = card.getAttribute('data-id');
+      var note = (state.notes || []).filter(function (n) { return n.id === id; })[0];
+      if (!note) return;
+      var btn = ev.target.closest('[data-act]');
+      if (!btn) return; /* 링크 클릭은 그대로 열림 */
+      var act = btn.getAttribute('data-act');
+      if (act === 'pin') { togglePin(id); return; }
+      if (act === 'reveal') { revealed[id] = !revealed[id]; renderNotes(); return; }
+      if (act === 'edit') { openSheet(note); return; }
+      if (act === 'copy') {
+        var main = String(note.note || '').trim();
+        var text = main || safeUrl(note.link) || safeUrl(note.link2) || note.title || '';
+        copyText(text);
+      }
+    });
+
+    $('fab').addEventListener('click', function () { openSheet(null); });
+    $('sheetClose').addEventListener('click', closeSheet);
+    $('sheetCancel').addEventListener('click', closeSheet);
+    $('sheetBack').addEventListener('click', function (ev) { if (ev.target === $('sheetBack')) closeSheet(); });
+    $('sheetSave').addEventListener('click', saveSheet);
+    $('sheetDelete').addEventListener('click', deleteNote);
+    $('catRow').addEventListener('click', function (ev) {
+      var b = ev.target.closest('.cat-pick');
+      if (!b) return;
+      pickCat = b.getAttribute('data-pick');
+      renderCatPicker();
+    });
+
+    /* 안드로이드 뒤로가기 가드 */
+    try { history.pushState({ sn: 'home' }, ''); } catch (e) {}
+    window.addEventListener('popstate', function () {
+      if (!$('sheetBack').hidden) {
+        closeSheet();
+        try { history.pushState({ sn: 'home' }, ''); } catch (e) {}
+        return;
+      }
+      var now = Date.now();
+      if (now - lastBackAt < 2000) {
+        lastBackAt = 0;
+        try { history.back(); } catch (e) {}
+        return;
+      }
+      lastBackAt = now;
+      toast('한 번 더 누르면 앱을 종료해요');
+      try { history.pushState({ sn: 'home' }, ''); } catch (e) {}
+    });
+
+    /* PWA 설치 */
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      $('installBtn').hidden = false;
+    });
+    $('installBtn').addEventListener('click', function () {
+      if (!deferredPrompt) { toast('브라우저 메뉴의 "홈 화면에 추가"를 이용해 주세요'); return; }
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function () { deferredPrompt = null; $('installBtn').hidden = true; });
+    });
+    window.addEventListener('appinstalled', function () { $('installBtn').hidden = true; });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+
+    /* 시작: 저장된 비밀번호가 있으면 자동 잠금 해제 시도 */
+    (function init() {
+      var saved = getSavedPin();
+      if (saved) {
+        $('savePin').checked = true;
+        $('pinInput').value = saved;
+        tryUnlock(saved);
+      }
+    })();
+  </script>
+</body>
+</html>
