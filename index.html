@@ -676,16 +676,16 @@
         pinned: $('fPinned').checked
       };
       if (editingId) payload.id = editingId;
+      var wasEdit = !!editingId;
       busy = true;
       $('sheetSave').disabled = true;
       api(payload).then(function (res) {
         busy = false; $('sheetSave').disabled = false;
         if (res && res.ok) {
           state = res.state;
-          if (res.state && !res.state.appName) { /* noop */ }
           closeSheet();
           renderAll();
-          toast(editingId ? '수정했어요 ✓' : '추가했어요 ✓');
+          toast(wasEdit ? '수정했어요 ✓' : '추가했어요 ✓');
         } else if (res && res.reason === 'WRONG_PIN') {
           closeSheet(); showLock(); showLockError('비밀번호가 만료됐어요. 다시 입력해 주세요.');
         } else {
